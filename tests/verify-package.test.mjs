@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { canonicalJson, crc32, PACKAGE_FILES, parseStoreZip, parseUstarTarball, verifyPackage, verifyTarball, verifyDiagnosticCatalog, ZIP_FILES } from '../scripts/verify-package.mjs';
+import { canonicalJson, crc32, PACKAGE_FILES, parseStoreZip, parseUstarTarball, REQUIRED_EXAMPLES, verifyPackage, verifyRequiredExamples, verifyTarball, verifyDiagnosticCatalog, ZIP_FILES } from '../scripts/verify-package.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const validTag = `v${JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version}`;
@@ -92,9 +92,9 @@ async function packageFiles(path) {
 test('T4 accepts the unchanged generated public package and fixed ZIP inventory', async () => {
   const verified = await verifyPackage({ root: await fixture(), tag: validTag });
   assert.equal(verified.packageJson.name, '@thresho/site-sdk');
-  assert.equal(verified.manifest.sha256, 'd4a6b42e21b8fe0c4f0effe9b49aceb4cc3a6a17a4c9c58ee79261dd2e3b34d7');
+  assert.equal(verified.manifest.sha256, 'bfc7885041bee4755df7ddd977fee3d6e3e1ac238f0e5ea0839a8cc9d2173614');
   assert.equal(verified.packageFiles.size, 12);
-  assert.equal(parseStoreZip(verified.zip).size, 68);
+  assert.equal(parseStoreZip(verified.zip).size, 50);
   assert.deepEqual([...parseStoreZip(verified.zip).keys()], ZIP_FILES);
 });
 
@@ -185,23 +185,42 @@ test('T5 refuses ZIP digest, byte length, checksum and manifest identity mismatc
   await assert.rejects(verifyPackage({ root: path, tag: validTag }), /manifest identity/);
 });
 
-test('T5 recomputed digests cannot admit extra ZIP files, altered identity or unsafe examples', async () => {
-  for (const variant of ['extra', 'identity', 'external', 'uuid', 'licence']) {
+test('T5 recomputed digests cannot admit extra, missing or renamed ZIP files, altered identity or unsafe examples', async () => {
+  for (const variant of ['extra', 'missing', 'rename', 'identity', 'external', 'uuid', 'licence']) {
     const path = await fixture();
     const verified = await verifyPackage({ root: path, tag: validTag });
     const entries = parseStoreZip(verified.zip);
     if (variant === 'extra') entries.set('private-runtime.js', Buffer.from('unapproved'));
+    if (variant === 'missing') assert.equal(entries.delete('examples/general/src/pages/Home.tsx'), true);
+    if (variant === 'rename') {
+      const originalBytes = entries.get('examples/general/src/pages/Home.tsx');
+      assert.equal(entries.delete('examples/general/src/pages/Home.tsx'), true);
+      entries.set('examples/general/src/pages/Renamed.tsx', originalBytes);
+      assert.equal(entries.size, 50);
+    }
     if (variant === 'identity') entries.set('pack.json', Buffer.from(JSON.stringify({ ...JSON.parse(entries.get('pack.json')), version: '9.0.0' })));
-    if (variant === 'external') entries.set('examples/minimal-static/src/pages/Home.tsx', Buffer.from('https://private.example.invalid/source'));
-    if (variant === 'uuid') entries.set('examples/minimal-static/src/pages/Home.tsx', Buffer.from('00000000-0000-4000-8000-000000000001'));
+    if (variant === 'external') entries.set('examples/general/src/pages/Home.tsx', Buffer.from('https://private.example.invalid/source'));
+    if (variant === 'uuid') entries.set('examples/general/src/pages/Home.tsx', Buffer.from('00000000-0000-4000-8000-000000000001'));
     if (variant === 'licence') entries.set('LICENSE', Buffer.from('different'));
     await replaceZip(path, storeZip(entries));
-    await assert.rejects(verifyPackage({ root: path, tag: validTag }), variant === 'extra' ? /approved ZIP inventory/ : variant === 'identity' ? /pack.json identity/ : variant === 'licence' ? /licence bytes differ/ : /unsafe public example/);
+    await assert.rejects(verifyPackage({ root: path, tag: validTag }), ['extra', 'missing', 'rename'].includes(variant) ? /approved ZIP inventory/ : variant === 'identity' ? /pack.json identity/ : variant === 'licence' ? /licence bytes differ/ : /unsafe public example/);
+  }
+});
+
+test('T5 refuses an entry map missing any required public example manifest', async () => {
+  const verified = await verifyPackage({ root: await fixture(), tag: validTag });
+  const base = parseStoreZip(verified.zip);
+  assert.deepEqual(REQUIRED_EXAMPLES, ['clothing-store', 'general']);
+  verifyRequiredExamples(base);
+  for (const name of ['clothing-store', 'general']) {
+    const entries = new Map(base);
+    assert.equal(entries.delete(`examples/${name}/thresho.site.json`), true);
+    assert.throws(() => verifyRequiredExamples(entries), new RegExp(`missing public example: ${name}`));
   }
 });
 
 test('T5 every ZIP entry rejects credentials after an attacker recomputes both checksums', async () => {
-  for (const name of ['AUTHORING.md', 'examples/minimal-static/src/pages/Home.tsx']) {
+  for (const name of ['AUTHORING.md', 'examples/general/src/pages/Home.tsx']) {
     for (const value of [`npm_${'a'.repeat(36)}`, `github_pat_${'a'.repeat(40)}`, `ghp_${'a'.repeat(36)}`, `AKIA${'A'.repeat(16)}`, ['-----BEGIN ', 'ENCRYPTED PRIVATE KEY', '-----'].join('')]) {
       const path = await fixture();
       const verified = await verifyPackage({ root: path, tag: validTag });
@@ -218,7 +237,7 @@ test('T5 all canonical UUID forms are refused in public examples', async () => {
     const path = await fixture();
     const verified = await verifyPackage({ root: path, tag: validTag });
     const entries = parseStoreZip(verified.zip);
-    entries.set('examples/minimal-static/src/pages/Home.tsx', Buffer.from(uuid));
+    entries.set('examples/general/src/pages/Home.tsx', Buffer.from(uuid));
     await replaceZip(path, storeZip(entries));
     await assert.rejects(verifyPackage({ root: path, tag: validTag }), /unsafe public example/);
   }
@@ -293,12 +312,12 @@ test('T6 bounds gzip expansion and rejects tar corruption or altered file bytes'
 });
 
 
-test('T56 verifies the immutable forty-seven-code catalog shared by npm and ZIP', async () => {
+test('T56 verifies the immutable sixty-five-code catalog shared by npm and ZIP', async () => {
   const path = await fixture();
   const verified = await verifyPackage({ root: path, tag: validTag });
   const bytes = verified.packageFiles.get('diagnostics.json');
   const catalog = verifyDiagnosticCatalog(bytes);
-  assert.equal(catalog.diagnostics.length, 47);
+  assert.equal(catalog.diagnostics.length, 65);
   assert.deepEqual(catalog.diagnostics.find(value => value.code === 'INVALID_PACKAGE').docsUrl, 'https://docs.thresho.com/reference/diagnostics#invalid-package');
   assert.equal(catalog.diagnostics.find(value => value.code === 'SEO_TITLE_LENGTH').severity, 'warning');
   assert.equal(catalog.diagnostics.find(value => value.code === 'OVERLAY_COMPILE_FAILED').family, 'overlay');

@@ -23,7 +23,7 @@ Associate the manifest schema in your editor workspace settings:
 
 Do not add a $schema key to the manifest. The compiler refuses unknown manifest keys.
 
-Import the named Catalog, Product, Cart, Checkout, Presentation, Form and Content namespaces.
+Import the named Catalog, Product, Cart, Checkout, Presentation, Assistant, Form, Collection and Content namespaces.
 Use a component reference for Catalog.Products item, or supply authored children.
 Local component props can use the exported SiteChild type through an inline type reference.
 
@@ -33,6 +33,7 @@ manifest cross-field predicates, uniqueness, bounds and runtime safety. A succes
 Unknown hyphenated JSX attributes, JSX children attributes, spreads and structural excess-property cases can pass TypeScript and fail the compiler.
 Content.Text collects and discards its authored children; put visible text in the named content field.
 Empty fragments do not satisfy the compiler's Catalog.Products child requirement.
+Presentation.Menu requires a label and accepts navigation children.
 
 The vocabulary.json file records the shared compiler vocabulary and enforcement boundaries.
 The diagnostics.json file contains the generated authoring diagnostic catalog:
@@ -48,7 +49,7 @@ Source checks remain authenticated. The catalog contains no compiler runtime or 
 Documentation URLs reserve the future diagnostic reference route; this package does not deploy the documentation pages.
 
 Version 2.x targets package format 2. Additions require a minor release; type corrections require a patch release.
-SDK 2.6.0 targets compiler 12, adds the Collection components and the collection item route, and keeps the portable eight-field uploaded-font declaration within source format 2.
+SDK 2.6.0 added the Collection components and the collection item route. SDK 2.6.1 adds field-limit guidance. SDK 2.7.0 adds compile-time accessibility diagnostics, localized skip links and targets compiler 12, keeping the portable eight-field uploaded-font declaration within source format 2. SDK 2.8.0 adds `Content.Link` and `Content.When`: content fields set `tel`, `mailto` and `https` link targets and hide empty rows on compiler 12. SDK 2.9.0 adds `Presentation.Menu`. SDK 2.10.0 adds `Assistant.Chat` for inert inline or floating site chat placement on compiler 12. SDK 2.11.0 adds `Catalog.Rail`, `Catalog.CategoryTiles` and `Product.Brand` to the catalog and product vocabulary on compiler 12. SDK 2.11.1 ships the Clothing store and Essentials examples in the authoring pack. SDK 2.12.0 adds the optional consent manifest member and consent banner diagnostics on compiler 12.
 Uploaded declarations containing assetId or url must be updated. Builtin declarations and format 2 remain unchanged.
 Other removal or narrowing requires a major format release.
 

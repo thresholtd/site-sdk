@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.13.0
+
+Add the `careers.list` and `careers.job` route capabilities, six Careers components, and the careers placement diagnostics. Careers routes require authored SEO and use public-live cache. Preview and exports use sample jobs and disable applications. Target compiler 12.
+
+## 2.12.0
+
+Add the optional consent manifest member and three consent banner diagnostics. Target compiler 12.
+
+## 2.11.1
+
+Add the Essentials example and remove the five retired catalog examples from the format 2 authoring pack. Target compiler 12.
+
+## 2.11.0
+
+Add Catalog.Rail, Catalog.CategoryTiles and Product.Brand to the catalog and product vocabulary. Target compiler 12.
+
+## 2.10.0
+
+Add Assistant.Chat for inert inline or floating site chat placement. Target compiler 12.
+
+## 2.9.0
+
+Add Presentation.Menu, a disclosure for mobile navigation. Target compiler 12.
+
+## 2.8.0
+
+Add Content.Link and Content.When: content fields set tel, mailto and https link targets and hide empty rows. Target compiler 12.
+
+## 2.7.0
+
+Add compile-time accessibility diagnostics for page landmarks, text and accent contrast, heading structure and target size.
+Every published, preview, transaction preview and exported document includes a localized skip link. Keep compiler 12.
+
+## 2.6.1
+
+Add COLLECTION_FIELDS_LIMIT guidance for collection lists that render more than 32 distinct fields.
+
 ## 2.6.0
 
 Add the Collection components, the `content.collectionItem` route capability and the collection requirements to the format 2 SDK and authoring pack. Target compiler 12.

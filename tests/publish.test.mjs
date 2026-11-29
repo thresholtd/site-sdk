@@ -242,8 +242,8 @@ test('T10 normal publish refuses an existing matching npm version without a writ
 
 for (const [name, value, expected] of [
   ['AUTHORING.md', `npm_${'a'.repeat(36)}`, /credential pattern in ZIP entry/],
-  ['examples/minimal-static/src/pages/Home.tsx', ['-----BEGIN ', 'ENCRYPTED PRIVATE KEY', '-----'].join(''), /credential pattern in ZIP entry/],
-  ...['00000000-0000-7000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF'].map(value => ['examples/minimal-static/src/pages/Home.tsx', value, /unsafe public example/]),
+  ['examples/general/src/pages/Home.tsx', ['-----BEGIN ', 'ENCRYPTED PRIVATE KEY', '-----'].join(''), /credential pattern in ZIP entry/],
+  ...['00000000-0000-7000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF'].map(value => ['examples/general/src/pages/Home.tsx', value, /unsafe public example/]),
 ]) {
   test(`T10 recomputed pack checksums cannot bypass prewrite privacy checks for ${name} ${value.slice(-12)}`, async () => {
     const input = await prepared();

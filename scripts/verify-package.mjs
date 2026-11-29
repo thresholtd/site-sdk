@@ -9,54 +9,36 @@ export const ZIP_FILES = Object.freeze(`AGENTS.md
 AUTHORING.md
 LICENSE
 diagnostics/diagnostics.json
-examples/minimal-static/src/pages/About.tsx
-examples/minimal-static/src/pages/Home.tsx
-examples/minimal-static/src/sections/Testimonials.tsx
-examples/minimal-static/src/styles/catalog-sections.css
-examples/minimal-static/src/styles/site.css
-examples/minimal-static/thresho.site.json
-examples/onsite-checkout-editorial/src/cart.css
-examples/onsite-checkout-editorial/src/components/Card.tsx
-examples/onsite-checkout-editorial/src/components/Shell.tsx
-examples/onsite-checkout-editorial/src/pages/Basket.tsx
-examples/onsite-checkout-editorial/src/pages/Catalog.tsx
-examples/onsite-checkout-editorial/src/pages/Checkout.tsx
-examples/onsite-checkout-editorial/src/pages/Detail.tsx
-examples/onsite-checkout-editorial/src/pages/Home.tsx
-examples/onsite-checkout-editorial/src/sections/Testimonials.tsx
-examples/onsite-checkout-editorial/src/styles/catalog-sections.css
-examples/onsite-checkout-editorial/src/styles/site.css
-examples/onsite-checkout-editorial/thresho.site.json
-examples/onsite-checkout-inline/src/cart.css
-examples/onsite-checkout-inline/src/components/Card.tsx
-examples/onsite-checkout-inline/src/components/Shell.tsx
-examples/onsite-checkout-inline/src/pages/Basket.tsx
-examples/onsite-checkout-inline/src/pages/Catalog.tsx
-examples/onsite-checkout-inline/src/pages/Checkout.tsx
-examples/onsite-checkout-inline/src/pages/Detail.tsx
-examples/onsite-checkout-inline/src/pages/Home.tsx
-examples/onsite-checkout-inline/src/sections/Testimonials.tsx
-examples/onsite-checkout-inline/src/styles/catalog-sections.css
-examples/onsite-checkout-inline/src/styles/site.css
-examples/onsite-checkout-inline/thresho.site.json
-examples/retail-apparel/src/components/Card.tsx
-examples/retail-apparel/src/components/Shell.tsx
-examples/retail-apparel/src/pages/Catalog.tsx
-examples/retail-apparel/src/pages/Detail.tsx
-examples/retail-apparel/src/pages/Home.tsx
-examples/retail-apparel/src/sections/Testimonials.tsx
-examples/retail-apparel/src/styles/catalog-sections.css
-examples/retail-apparel/src/styles/site.css
-examples/retail-apparel/thresho.site.json
-examples/retail-home-goods/src/components/Card.tsx
-examples/retail-home-goods/src/components/Shell.tsx
-examples/retail-home-goods/src/pages/Catalog.tsx
-examples/retail-home-goods/src/pages/Detail.tsx
-examples/retail-home-goods/src/pages/Home.tsx
-examples/retail-home-goods/src/sections/Testimonials.tsx
-examples/retail-home-goods/src/styles/catalog-sections.css
-examples/retail-home-goods/src/styles/site.css
-examples/retail-home-goods/thresho.site.json
+examples/clothing-store/src/components/Card.tsx
+examples/clothing-store/src/components/CareerRow.tsx
+examples/clothing-store/src/components/Shell.tsx
+examples/clothing-store/src/pages/Basket.tsx
+examples/clothing-store/src/pages/CareerDetail.tsx
+examples/clothing-store/src/pages/Careers.tsx
+examples/clothing-store/src/pages/Catalog.tsx
+examples/clothing-store/src/pages/Checkout.tsx
+examples/clothing-store/src/pages/Detail.tsx
+examples/clothing-store/src/pages/Home.tsx
+examples/clothing-store/src/pages/NotFound.tsx
+examples/clothing-store/src/sections/Testimonials.tsx
+examples/clothing-store/src/styles/catalog-sections.css
+examples/clothing-store/src/styles/site.css
+examples/clothing-store/thresho.site.json
+examples/general/src/components/CareerRow.tsx
+examples/general/src/pages/About.tsx
+examples/general/src/pages/CareerDetail.tsx
+examples/general/src/pages/Careers.tsx
+examples/general/src/pages/Faq.tsx
+examples/general/src/pages/Gallery.tsx
+examples/general/src/pages/Home.tsx
+examples/general/src/pages/NotFound.tsx
+examples/general/src/pages/Offerings.tsx
+examples/general/src/pages/Visit.tsx
+examples/general/src/sections/General.tsx
+examples/general/src/sections/Testimonials.tsx
+examples/general/src/styles/catalog-sections.css
+examples/general/src/styles/site.css
+examples/general/thresho.site.json
 external-authoring.md
 fixtures/invalid/invalid-asset.svg
 fixtures/invalid/invalid-dynamic.tsx
@@ -73,6 +55,7 @@ sdk/components.json
 validator.md
 vocabulary/capabilities.json
 vocabulary/descriptors.json`.split('\n'));
+export const REQUIRED_EXAMPLES = Object.freeze(['clothing-store', 'general']);
 
 export const TOOLING_FILES = Object.freeze([
   'AGENTS.md', 'CONTRIBUTING.md', '.gitignore', '.github/copilot-instructions.md',
@@ -241,7 +224,7 @@ export function verifyDiagnosticCatalog(bytes) {
   const value = JSON.parse(decoder.decode(bytes));
   keys(value, ['formatVersion', 'diagnostics'], 'diagnostic catalog');
   requireThat(Buffer.from(bytes).equals(Buffer.from(`${canonicalJson(value)}\n`)), 'diagnostic catalog must use canonical JSON');
-  requireThat(value.formatVersion === 2 && Array.isArray(value.diagnostics) && value.diagnostics.length === 47, 'diagnostic catalog format or population is invalid');
+  requireThat(value.formatVersion === 2 && Array.isArray(value.diagnostics) && value.diagnostics.length === 65, 'diagnostic catalog format or population is invalid');
   const seen = new Set();
   const populations = { sourceError: 0, sourceWarning: 0, overlayError: 0 };
   for (const entry of value.diagnostics) {
@@ -256,8 +239,12 @@ export function verifyDiagnosticCatalog(bytes) {
     else if (entry.family === 'overlay' && entry.severity === 'error') populations.overlayError += 1;
     else fail('diagnostic family or severity is invalid');
   }
-  requireThat(populations.sourceError === 40 && populations.sourceWarning === 2 && populations.overlayError === 5, 'diagnostic catalog family population is invalid');
+  requireThat(populations.sourceError === 53 && populations.sourceWarning === 7 && populations.overlayError === 5, 'diagnostic catalog family population is invalid');
   return value;
+}
+
+export function verifyRequiredExamples(entries) {
+  for (const name of REQUIRED_EXAMPLES) requireThat(entries.has(`examples/${name}/thresho.site.json`), `missing public example: ${name}`);
 }
 
 async function inventory(root, allowed) {
@@ -328,7 +315,7 @@ export async function verifyPackage({ root, tag, tarballPath } = {}) {
   verifyDiagnosticCatalog(found.get('diagnostics.json'));
   requireThat(found.get('diagnostics.json').equals(entries.get('diagnostics/diagnostics.json')), 'npm and ZIP diagnostic catalogs differ');
   requireThat(found.get('LICENSE').equals(entries.get('LICENSE')) && found.get('LICENSE').toString('utf8').startsWith('MIT License\n'), 'package and pack MIT licence bytes differ');
-  for (const name of ['minimal-static', 'retail-apparel', 'retail-home-goods', 'onsite-checkout-inline', 'onsite-checkout-editorial']) requireThat(entries.has(`examples/${name}/thresho.site.json`), `missing public example: ${name}`);
+  verifyRequiredExamples(entries);
   const packageFiles = new Map(PACKAGE_FILES.map(name => [name, found.get(name)]));
   let tarball;
   let integrity;
