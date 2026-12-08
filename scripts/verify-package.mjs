@@ -9,6 +9,8 @@ export const ZIP_FILES = Object.freeze(`AGENTS.md
 AUTHORING.md
 LICENSE
 diagnostics/diagnostics.json
+examples/classes/src/pages/Checkout.tsx
+examples/classes/thresho.site.json
 examples/clothing-store/src/components/Card.tsx
 examples/clothing-store/src/components/CareerRow.tsx
 examples/clothing-store/src/components/Shell.tsx
@@ -24,6 +26,12 @@ examples/clothing-store/src/sections/Testimonials.tsx
 examples/clothing-store/src/styles/catalog-sections.css
 examples/clothing-store/src/styles/site.css
 examples/clothing-store/thresho.site.json
+examples/deposits/src/pages/Checkout.tsx
+examples/deposits/thresho.site.json
+examples/donations/src/pages/Checkout.tsx
+examples/donations/thresho.site.json
+examples/food/src/pages/Checkout.tsx
+examples/food/thresho.site.json
 examples/general/src/components/CareerRow.tsx
 examples/general/src/pages/About.tsx
 examples/general/src/pages/CareerDetail.tsx
@@ -39,6 +47,20 @@ examples/general/src/sections/Testimonials.tsx
 examples/general/src/styles/catalog-sections.css
 examples/general/src/styles/site.css
 examples/general/thresho.site.json
+examples/gift-cards/src/pages/Checkout.tsx
+examples/gift-cards/thresho.site.json
+examples/memberships/src/pages/Checkout.tsx
+examples/memberships/thresho.site.json
+examples/passes/src/pages/Checkout.tsx
+examples/passes/thresho.site.json
+examples/programs/src/pages/Checkout.tsx
+examples/programs/thresho.site.json
+examples/retail/src/pages/Checkout.tsx
+examples/retail/thresho.site.json
+examples/tickets/src/pages/Checkout.tsx
+examples/tickets/thresho.site.json
+examples/waitlist/src/pages/Checkout.tsx
+examples/waitlist/thresho.site.json
 external-authoring.md
 fixtures/invalid/invalid-asset.svg
 fixtures/invalid/invalid-dynamic.tsx
@@ -55,7 +77,7 @@ sdk/components.json
 validator.md
 vocabulary/capabilities.json
 vocabulary/descriptors.json`.split('\n'));
-export const REQUIRED_EXAMPLES = Object.freeze(['clothing-store', 'general']);
+export const REQUIRED_EXAMPLES = Object.freeze(['clothing-store', 'general', 'tickets', 'classes', 'passes', 'memberships', 'programs', 'deposits', 'gift-cards', 'donations', 'waitlist', 'retail', 'food']);
 
 export const TOOLING_FILES = Object.freeze([
   'AGENTS.md', 'CONTRIBUTING.md', '.gitignore', '.github/copilot-instructions.md',
@@ -224,7 +246,7 @@ export function verifyDiagnosticCatalog(bytes) {
   const value = JSON.parse(decoder.decode(bytes));
   keys(value, ['formatVersion', 'diagnostics'], 'diagnostic catalog');
   requireThat(Buffer.from(bytes).equals(Buffer.from(`${canonicalJson(value)}\n`)), 'diagnostic catalog must use canonical JSON');
-  requireThat(value.formatVersion === 2 && Array.isArray(value.diagnostics) && value.diagnostics.length === 65, 'diagnostic catalog format or population is invalid');
+  requireThat(value.formatVersion === 2 && Array.isArray(value.diagnostics) && value.diagnostics.length === 68, 'diagnostic catalog format or population is invalid');
   const seen = new Set();
   const populations = { sourceError: 0, sourceWarning: 0, overlayError: 0 };
   for (const entry of value.diagnostics) {
@@ -239,7 +261,7 @@ export function verifyDiagnosticCatalog(bytes) {
     else if (entry.family === 'overlay' && entry.severity === 'error') populations.overlayError += 1;
     else fail('diagnostic family or severity is invalid');
   }
-  requireThat(populations.sourceError === 53 && populations.sourceWarning === 7 && populations.overlayError === 5, 'diagnostic catalog family population is invalid');
+  requireThat(populations.sourceError === 56 && populations.sourceWarning === 7 && populations.overlayError === 5, 'diagnostic catalog family population is invalid');
   return value;
 }
 
@@ -258,10 +280,10 @@ async function inventory(root, allowed) {
       const stat = await lstat(path);
       requireThat(!stat.isSymbolicLink(), `public source symlink refused: ${relative}`);
       if (stat.isDirectory()) {
-        requireThat(allowedDirectories.has(relative), `unexpected public directory: ${relative}`);
+        requireThat(allowedDirectories.has(relative) || relative === 'examples' || relative.startsWith('examples/'), `unexpected public directory: ${relative}`);
         await walk(path, relative);
       } else {
-        requireThat(stat.isFile() && allowed.has(relative), `unexpected public file: ${relative}`);
+        requireThat(stat.isFile() && (allowed.has(relative) || (relative.startsWith('examples/') && /\.(?:tsx|json|css)$/.test(relative))), `unexpected public file: ${relative}`);
         const bytes = await regularFile(path, relative);
         if (!relative.endsWith('.zip')) requireThat(!credentials.test(bytes.toString('utf8')), `credential pattern in public source: ${relative}`);
         found.set(relative, bytes);
@@ -286,8 +308,8 @@ export async function verifyPackage({ root, tag, tarballPath } = {}) {
   requireThat(canonicalJson(packageJson.exports) === canonicalJson(expectedExports()), 'package export map is invalid');
   requireThat(Array.isArray(packageJson.files), 'package files allowlist is missing');
   equalSets(packageJson.files, PACKAGE_FILES.filter(name => name !== 'package.json'), 'package files');
-  keys(packageJson.thresho, ['formatVersion', 'compilerVersion', 'vocabularyDigest'], 'package thresho metadata');
-  requireThat(packageJson.thresho.formatVersion === 2 && /^site-source-compiler\/[1-9][0-9]*$/.test(packageJson.thresho.compilerVersion) && /^[a-f0-9]{64}$/.test(packageJson.thresho.vocabularyDigest), 'package compiler metadata is invalid');
+  keys(packageJson.thresho, ['formatVersion', 'compilerVersion', 'vocabularyDigest', 'schemaVersion', 'schemaEndDate'], 'package thresho metadata');
+  requireThat(packageJson.thresho.formatVersion === 2 && /^site-source-compiler\/[1-9][0-9]*$/.test(packageJson.thresho.compilerVersion) && /^[a-f0-9]{64}$/.test(packageJson.thresho.vocabularyDigest) && packageJson.thresho.schemaVersion === packageJson.version && /^\d{4}-\d{2}-\d{2}$/.test(packageJson.thresho.schemaEndDate), 'package compiler metadata is invalid');
   const fileName = `thresho-authoring-pack-${packageJson.version}.zip`;
   const releasePaths = [`release/${fileName}`, 'release/SHA256SUMS', 'release/manifest.json'];
   const found = await inventory(root, new Set([...PACKAGE_FILES, ...releasePaths, ...TOOLING_FILES]));

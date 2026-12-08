@@ -146,6 +146,8 @@ async function prepared(version = '2.0.0') {
     entries.set('pack.json', Buffer.from(`${canonicalJson(pack)}\n`));
     const zip = storeZip(entries);
     originalPackage.version = version;
+    originalPackage.thresho.schemaVersion = version;
+    originalPackage.thresho.schemaEndDate = '2027-12-31';
     await writeFile(join(publicRoot, 'package.json'), `${JSON.stringify(originalPackage, null, 2)}\n`);
     Object.assign(manifest, { version, fileName: `thresho-authoring-pack-${version}.zip`, sha256: createHash('sha256').update(zip).digest('hex'), byteLength: zip.length });
     await rm(join(publicRoot, 'release', previousName));

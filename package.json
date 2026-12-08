@@ -1,6 +1,6 @@
 {
   "name": "@thresho/site-sdk",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -40,6 +40,8 @@
   "thresho": {
     "formatVersion": 2,
     "compilerVersion": "site-source-compiler/12",
-    "vocabularyDigest": "3fda5a04aa84104768601c3c2b73b4a02328c0d231714415ceb73d35a2151488"
+    "vocabularyDigest": "6e353a206344b8135653ba692b28491948f7a320488ba5bc2296fff836079593",
+    "schemaVersion": "2.14.0",
+    "schemaEndDate": "2027-12-31"
   }
 }

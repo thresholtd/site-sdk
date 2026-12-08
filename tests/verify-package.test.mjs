@@ -92,9 +92,9 @@ async function packageFiles(path) {
 test('T4 accepts the unchanged generated public package and fixed ZIP inventory', async () => {
   const verified = await verifyPackage({ root: await fixture(), tag: validTag });
   assert.equal(verified.packageJson.name, '@thresho/site-sdk');
-  assert.equal(verified.manifest.sha256, 'bfc7885041bee4755df7ddd977fee3d6e3e1ac238f0e5ea0839a8cc9d2173614');
+  assert.equal(verified.manifest.sha256, '9ad5c457999c06c48ea8a43d8087a999b07c3cdf651a27e97889d01e9918e4db');
   assert.equal(verified.packageFiles.size, 12);
-  assert.equal(parseStoreZip(verified.zip).size, 50);
+  assert.equal(parseStoreZip(verified.zip).size, 72);
   assert.deepEqual([...parseStoreZip(verified.zip).keys()], ZIP_FILES);
 });
 
@@ -196,7 +196,7 @@ test('T5 recomputed digests cannot admit extra, missing or renamed ZIP files, al
       const originalBytes = entries.get('examples/general/src/pages/Home.tsx');
       assert.equal(entries.delete('examples/general/src/pages/Home.tsx'), true);
       entries.set('examples/general/src/pages/Renamed.tsx', originalBytes);
-      assert.equal(entries.size, 50);
+      assert.equal(entries.size, 72);
     }
     if (variant === 'identity') entries.set('pack.json', Buffer.from(JSON.stringify({ ...JSON.parse(entries.get('pack.json')), version: '9.0.0' })));
     if (variant === 'external') entries.set('examples/general/src/pages/Home.tsx', Buffer.from('https://private.example.invalid/source'));
@@ -210,7 +210,7 @@ test('T5 recomputed digests cannot admit extra, missing or renamed ZIP files, al
 test('T5 refuses an entry map missing any required public example manifest', async () => {
   const verified = await verifyPackage({ root: await fixture(), tag: validTag });
   const base = parseStoreZip(verified.zip);
-  assert.deepEqual(REQUIRED_EXAMPLES, ['clothing-store', 'general']);
+  assert.deepEqual(REQUIRED_EXAMPLES, ['clothing-store', 'general', 'tickets', 'classes', 'passes', 'memberships', 'programs', 'deposits', 'gift-cards', 'donations', 'waitlist', 'retail', 'food']);
   verifyRequiredExamples(base);
   for (const name of ['clothing-store', 'general']) {
     const entries = new Map(base);
@@ -312,12 +312,12 @@ test('T6 bounds gzip expansion and rejects tar corruption or altered file bytes'
 });
 
 
-test('T56 verifies the immutable sixty-five-code catalog shared by npm and ZIP', async () => {
+test('T56 verifies the immutable catalog shared by npm and ZIP', async () => {
   const path = await fixture();
   const verified = await verifyPackage({ root: path, tag: validTag });
   const bytes = verified.packageFiles.get('diagnostics.json');
   const catalog = verifyDiagnosticCatalog(bytes);
-  assert.equal(catalog.diagnostics.length, 65);
+  assert.equal(catalog.diagnostics.length, 68);
   assert.deepEqual(catalog.diagnostics.find(value => value.code === 'INVALID_PACKAGE').docsUrl, 'https://docs.thresho.com/reference/diagnostics#invalid-package');
   assert.equal(catalog.diagnostics.find(value => value.code === 'SEO_TITLE_LENGTH').severity, 'warning');
   assert.equal(catalog.diagnostics.find(value => value.code === 'OVERLAY_COMPILE_FAILED').family, 'overlay');

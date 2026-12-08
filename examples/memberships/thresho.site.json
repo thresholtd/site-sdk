@@ -1,0 +1,1 @@
+{"kind":"thresho.website.source","formatVersion":2,"id":"checkout-memberships","name":"memberships checkout","journeys":["presentation-retail-journey.v2"],"routes":[{"path":"/checkout","entry":"src/pages/Checkout.tsx","role":"checkout"}],"content":{},"schemaVersion":"2.14.0","schemaEndDate":"2027-12-31"}
