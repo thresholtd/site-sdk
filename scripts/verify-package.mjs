@@ -336,8 +336,13 @@ export async function verifyPackage({ root, tag, tarballPath } = {}) {
   requireThat(pack.packId === manifest.packId && pack.formatVersion === 2 && pack.version === packageJson.version, 'pack.json identity differs from the package');
   verifyDiagnosticCatalog(found.get('diagnostics.json'));
   requireThat(found.get('diagnostics.json').equals(entries.get('diagnostics/diagnostics.json')), 'npm and ZIP diagnostic catalogs differ');
+  requireThat(found.get('schema/manifest.schema.json').equals(entries.get('schema/manifest.schema.json')), 'npm and ZIP manifest schemas differ');
+  requireThat(found.get('schema/source.schema.json').equals(entries.get('schema/source.schema.json')), 'npm and ZIP source schemas differ');
   requireThat(found.get('LICENSE').equals(entries.get('LICENSE')) && found.get('LICENSE').toString('utf8').startsWith('MIT License\n'), 'package and pack MIT licence bytes differ');
   verifyRequiredExamples(entries);
+  for (const [name, bytes] of found) {
+    if (name.startsWith('examples/')) requireThat(entries.has(name) && bytes.equals(entries.get(name)), `public example differs from ZIP: ${name}`);
+  }
   const packageFiles = new Map(PACKAGE_FILES.map(name => [name, found.get(name)]));
   let tarball;
   let integrity;
