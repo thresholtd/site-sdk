@@ -1,0 +1,1 @@
+{"content":{},"formatVersion":2,"id":"checkout-waitlist","journeys":["presentation-retail-journey.v2"],"kind":"thresho.website.source","name":"waitlist checkout","routes":[{"entry":"src/pages/Checkout.tsx","path":"/checkout","role":"checkout"}],"schemaEndDate":"2027-12-31","schemaVersion":"2.14.0"}

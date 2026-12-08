@@ -92,9 +92,9 @@ async function packageFiles(path) {
 test('T4 accepts the unchanged generated public package and fixed ZIP inventory', async () => {
   const verified = await verifyPackage({ root: await fixture(), tag: validTag });
   assert.equal(verified.packageJson.name, '@thresho/site-sdk');
-  assert.equal(verified.manifest.sha256, 'bfc7885041bee4755df7ddd977fee3d6e3e1ac238f0e5ea0839a8cc9d2173614');
+  assert.equal(verified.manifest.sha256, '663fd6be4002ffa4207f4b03731a1eff9c9c093e8065e811c498ad2daee62711');
   assert.equal(verified.packageFiles.size, 12);
-  assert.equal(parseStoreZip(verified.zip).size, 50);
+  assert.equal(parseStoreZip(verified.zip).size, 72);
   assert.deepEqual([...parseStoreZip(verified.zip).keys()], ZIP_FILES);
 });
 
@@ -119,6 +119,8 @@ for (const [name, mutate, expected] of [
   ['package files', value => { value.files.push('scripts/publish.mjs'); }, /package files/],
   ['metadata shape', value => { value.thresho.unexpected = true; }, /thresho metadata/],
   ['vocabulary digest', value => { value.thresho.vocabularyDigest = 'wrong'; }, /compiler metadata/],
+  ['schema version', value => { value.thresho.schemaVersion = '2.13.0'; }, /compiler metadata/],
+  ['schema end date', value => { value.thresho.schemaEndDate = '2027/12/31'; }, /compiler metadata/],
   ['semver', value => { value.version = '2.00.0'; }, /stable package version/],
 ]) {
   test(`T4 rejects malformed ${name}`, async () => {
@@ -196,7 +198,7 @@ test('T5 recomputed digests cannot admit extra, missing or renamed ZIP files, al
       const originalBytes = entries.get('examples/general/src/pages/Home.tsx');
       assert.equal(entries.delete('examples/general/src/pages/Home.tsx'), true);
       entries.set('examples/general/src/pages/Renamed.tsx', originalBytes);
-      assert.equal(entries.size, 50);
+      assert.equal(entries.size, 72);
     }
     if (variant === 'identity') entries.set('pack.json', Buffer.from(JSON.stringify({ ...JSON.parse(entries.get('pack.json')), version: '9.0.0' })));
     if (variant === 'external') entries.set('examples/general/src/pages/Home.tsx', Buffer.from('https://private.example.invalid/source'));
@@ -210,9 +212,9 @@ test('T5 recomputed digests cannot admit extra, missing or renamed ZIP files, al
 test('T5 refuses an entry map missing any required public example manifest', async () => {
   const verified = await verifyPackage({ root: await fixture(), tag: validTag });
   const base = parseStoreZip(verified.zip);
-  assert.deepEqual(REQUIRED_EXAMPLES, ['clothing-store', 'general']);
+  assert.deepEqual(REQUIRED_EXAMPLES, ['clothing-store', 'general', 'tickets', 'classes', 'passes', 'memberships', 'programs', 'deposits', 'gift-cards', 'donations', 'waitlist', 'retail', 'food']);
   verifyRequiredExamples(base);
-  for (const name of ['clothing-store', 'general']) {
+  for (const name of REQUIRED_EXAMPLES) {
     const entries = new Map(base);
     assert.equal(entries.delete(`examples/${name}/thresho.site.json`), true);
     assert.throws(() => verifyRequiredExamples(entries), new RegExp(`missing public example: ${name}`));
@@ -312,12 +314,12 @@ test('T6 bounds gzip expansion and rejects tar corruption or altered file bytes'
 });
 
 
-test('T56 verifies the immutable sixty-five-code catalog shared by npm and ZIP', async () => {
+test('T56 verifies the immutable catalog shared by npm and ZIP', async () => {
   const path = await fixture();
   const verified = await verifyPackage({ root: path, tag: validTag });
   const bytes = verified.packageFiles.get('diagnostics.json');
   const catalog = verifyDiagnosticCatalog(bytes);
-  assert.equal(catalog.diagnostics.length, 65);
+  assert.equal(catalog.diagnostics.length, 68);
   assert.deepEqual(catalog.diagnostics.find(value => value.code === 'INVALID_PACKAGE').docsUrl, 'https://docs.thresho.com/reference/diagnostics#invalid-package');
   assert.equal(catalog.diagnostics.find(value => value.code === 'SEO_TITLE_LENGTH').severity, 'warning');
   assert.equal(catalog.diagnostics.find(value => value.code === 'OVERLAY_COMPILE_FAILED').family, 'overlay');
@@ -364,4 +366,85 @@ test('T56 refuses catalog byte drift even when each catalog is valid', async () 
   value.diagnostics[0].message = 'A different valid explanatory message.';
   await writeFile(join(path, 'diagnostics.json'), `${canonicalJson(value)}\n`);
   await assert.rejects(verifyPackage({ root: path, tag: validTag }), /npm and ZIP diagnostic catalogs differ/);
+});
+
+test('T57 verifies multi-flow Checkout schema, vocabulary, digest and ZIP consistency', async () => {
+  const path = await fixture();
+  const verified = await verifyPackage({ root: path, tag: validTag });
+  const entries = parseStoreZip(verified.zip);
+  const vocabBytes = verified.packageFiles.get('vocabulary.json');
+  const manifestSchemaBytes = verified.packageFiles.get('schema/manifest.schema.json');
+  const sourceSchemaBytes = verified.packageFiles.get('schema/source.schema.json');
+  const diagBytes = verified.packageFiles.get('diagnostics.json');
+  const vocab = JSON.parse(vocabBytes.toString('utf8'));
+  const manifestSchema = JSON.parse(manifestSchemaBytes.toString('utf8'));
+  const sourceSchema = JSON.parse(sourceSchemaBytes.toString('utf8'));
+  const diag = JSON.parse(diagBytes.toString('utf8'));
+
+  assert.ok(vocabBytes.equals(Buffer.from(`${canonicalJson(vocab)}\n`)));
+  assert.ok(manifestSchemaBytes.equals(Buffer.from(`${canonicalJson(manifestSchema)}\n`)));
+  assert.ok(sourceSchemaBytes.equals(Buffer.from(`${canonicalJson(sourceSchema)}\n`)));
+  assert.ok(manifestSchemaBytes.equals(entries.get('schema/manifest.schema.json')));
+  assert.ok(sourceSchemaBytes.equals(entries.get('schema/source.schema.json')));
+
+  const manifestWithoutMeta = Object.fromEntries(Object.entries(manifestSchema).filter(([key]) => key !== '$schema'));
+  assert.equal(canonicalJson(manifestWithoutMeta), canonicalJson(sourceSchema.properties.manifest));
+  assert.equal(manifestSchema.properties.schemaVersion.const, '2.14.0');
+  assert.equal(manifestSchema.properties.schemaEndDate.const, '2027-12-31');
+  assert.equal(sourceSchema.properties.manifest.properties.schemaVersion.const, '2.14.0');
+  assert.equal(sourceSchema.properties.manifest.properties.schemaEndDate.const, '2027-12-31');
+  assert.equal(Object.hasOwn(sourceSchema.properties, 'schemaVersion'), false);
+  assert.equal(Object.hasOwn(sourceSchema.properties, 'schemaEndDate'), false);
+
+  const allowedBlocks = manifestSchema.properties.extension.properties.regions.items.properties.allowedBlocks.items.enum;
+  assert.equal(allowedBlocks.some(block => block.startsWith('Checkout.')), false);
+
+  const expectedDigest = createHash('sha256').update(canonicalJson({
+    vocabulary: vocab,
+    schema: sourceSchema,
+    declarations: {
+      'index.d.ts': verified.packageFiles.get('index.d.ts').toString('utf8'),
+      'jsx-runtime.d.ts': verified.packageFiles.get('jsx-runtime.d.ts').toString('utf8'),
+      'jsx-dev-runtime.d.ts': verified.packageFiles.get('jsx-dev-runtime.d.ts').toString('utf8'),
+    },
+    diagnostics: diag,
+  })).digest('hex');
+  assert.equal(verified.packageJson.thresho.vocabularyDigest, expectedDigest);
+  assert.equal(verified.manifest.vocabularyDigest, expectedDigest);
+
+  const vocabCheckout = Object.keys(vocab.components).filter(name => name.startsWith('Checkout.')).sort();
+  assert.equal(vocabCheckout.length, 33);
+  const indexDts = verified.packageFiles.get('index.d.ts').toString('utf8');
+  const checkoutSection = indexDts.slice(indexDts.indexOf('export declare const Checkout:'), indexDts.indexOf('export declare const Presentation:'));
+  const dtsCheckout = [...checkoutSection.matchAll(/readonly "([^"]+)":/g)].map(match => `Checkout.${match[1]}`).sort();
+  assert.deepEqual(dtsCheckout, vocabCheckout);
+
+  const sdkComponents = JSON.parse(entries.get('sdk/components.json').toString('utf8'));
+  assert.equal(sdkComponents.version, '2.14.0');
+  assert.deepEqual(sdkComponents.components.filter(name => name.startsWith('Checkout.')).sort(), vocabCheckout);
+
+  const capabilities = JSON.parse(entries.get('vocabulary/capabilities.json').toString('utf8'));
+  assert.equal(capabilities.checkout.schemaVersion, '2.14.0');
+  assert.equal(capabilities.checkout.schemaEndDate, '2027-12-31');
+  assert.deepEqual([...capabilities.checkout.controls].sort(), vocabCheckout);
+  assert.deepEqual(capabilities.checkout.flows, vocab.checkoutFlows);
+  assert.deepEqual(capabilities.checkout.blocks, vocab.checkoutBlocks);
+
+  const zipGuide = entries.get('AGENTS.md').toString('utf8');
+  assert.ok(zipGuide.startsWith('# format 2 authoring guide (pack 2.14.0)\n'));
+  assert.ok(entries.get('AGENTS.md').equals(entries.get('AUTHORING.md')));
+  for (const name of vocabCheckout) assert.ok(zipGuide.includes(`\`${name}\``), `missing guide component: ${name}`);
+  for (const code of ['CHECKOUT_FLOW_UNSUPPORTED', 'CHECKOUT_BLOCK_UNREGISTERED', 'CHECKOUT_ALLOWLIST_REFUSED']) assert.ok(zipGuide.includes(`[\`${code}\`]`), `missing guide diagnostic: ${code}`);
+});
+
+test('T57 refuses schema or example byte drift between repository and ZIP', async () => {
+  const schemaDrift = await fixture();
+  const schema = JSON.parse(await readFile(join(schemaDrift, 'schema/manifest.schema.json'), 'utf8'));
+  schema.properties.schemaEndDate.const = '2028-12-31';
+  await writeFile(join(schemaDrift, 'schema/manifest.schema.json'), `${canonicalJson(schema)}\n`);
+  await assert.rejects(verifyPackage({ root: schemaDrift, tag: validTag }), /npm and ZIP manifest schemas differ/);
+
+  const exampleDrift = await fixture();
+  await writeFile(join(exampleDrift, 'examples/tickets/src/pages/Checkout.tsx'), 'export default function Drift() { return null; }\n');
+  await assert.rejects(verifyPackage({ root: exampleDrift, tag: validTag }), /public example differs from ZIP: examples\/tickets\/src\/pages\/Checkout.tsx/);
 });

@@ -27,6 +27,8 @@ Import the named Catalog, Product, Cart, Checkout, Presentation, Assistant, Form
 Use a component reference for Catalog.Products item, or supply authored children.
 Local component props can use the exported SiteChild type through an inline type reference.
 
+The Checkout namespace covers tickets, classes, passes, memberships, programs, deposits, gift cards, donations, waitlist, retail and food flows, plus the Terms, Countdown, Upsell, Message and Tip blocks. Package metadata publishes `schemaVersion` and `schemaEndDate`; only registered components and props are admitted.
+
 TypeScript checks admitted element names, ordinary prop names, literal enums, required props and declared child permissions.
 The compiler also checks source syntax, literal values, route capabilities, ancestry, checkout composition, expanded child emptiness,
 manifest cross-field predicates, uniqueness, bounds and runtime safety. A successful type check does not establish compiler acceptance.

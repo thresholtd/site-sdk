@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0
+
+Add the multi-flow Checkout namespace for tickets, classes and passes, memberships, programs, deposits, gift cards, donations, waitlist, retail and food flows, plus Terms, Countdown, Upsell, Message and Tip blocks.
+Publish schema version 2.14.0 with schema end date 2027-12-31 and add Checkout allowlist diagnostics and compilable flow examples. Target compiler 12.
+
 ## 2.13.0
 
 Add the `careers.list` and `careers.job` route capabilities, six Careers components, and the careers placement diagnostics. Careers routes require authored SEO and use public-live cache. Preview and exports use sample jobs and disable applications. Target compiler 12.
